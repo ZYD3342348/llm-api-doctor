@@ -1,0 +1,42 @@
+{
+  "name": "llm-api-doctor",
+  "version": "0.1.0",
+  "description": "Zero-dependency CLI doctor & protocol probe for Claude Code, OpenAI Codex CLI (/v1/responses), Prompt Cache billing fields, and thinking block integrity.",
+  "keywords": [
+    "claude-code",
+    "codex-cli",
+    "openai-responses",
+    "prompt-caching",
+    "anthropic",
+    "llm-gateway",
+    "api-diagnostics",
+    "cline",
+    "roo-code",
+    "mcp"
+  ],
+  "license": "MIT",
+  "homepage": "https://zyd3342348.github.io/llm-api-doctor/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ZYD3342348/llm-api-doctor.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ZYD3342348/llm-api-doctor/issues"
+  },
+  "bin": {
+    "llm-api-doctor": "./bin/cli.js"
+  },
+  "main": "./src/index.js",
+  "files": [
+    "bin/",
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}

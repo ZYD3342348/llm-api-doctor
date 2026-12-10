@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>llm-api-doctor · Claude Code &amp; Codex CLI Protocol / Cache Inspector</title>
+  <meta name="description" content="纯前端零后端开源配置与协议检测页：静态排查 ANTHROPIC_BASE_URL 双 /v1 404 陷阱、Codex config.toml Responses 配置，并生成安全的本地 npx 探测命令。">
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #171f27;
+      --border: #2a3644;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #2ea043;
+      --link: #58a6ff;
+      --code: #0b0f14;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 28px 16px 64px;
+    }
+    .wrap { max-width: 920px; margin: 0 auto; }
+    h1 { font-size: 1.6rem; margin: 0 0 8px; }
+    .sub { color: var(--muted); margin: 0 0 24px; font-size: 0.94rem; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .card h2 { font-size: 1.1rem; margin: 0 0 12px; }
+    label { display: block; font-size: 0.88rem; color: var(--muted); margin-bottom: 6px; }
+    input, select, textarea {
+      width: 100%;
+      background: var(--code);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88rem;
+      margin-bottom: 14px;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 680px) { .grid { grid-template-columns: 1fr; } }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: 0;
+      border-radius: 6px;
+      padding: 10px 18px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.92rem;
+      margin-right: 8px;
+    }
+    button.secondary { background: #263240; }
+    pre {
+      background: var(--code);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      overflow-x: auto;
+      font-size: 0.84rem;
+      margin: 12px 0 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    a { color: var(--link); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      margin-right: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div>
+      <span class="badge">MIT Open Source</span>
+      <span class="badge">Zero Backend · Browser-Only</span>
+      <span class="badge">npx llm-api-doctor</span>
+    </div>
+    <h1>llm-api-doctor · API 协议与 Prompt Cache 字段在线检查页</h1>
+    <p class="sub">
+      纯静态单页（无后端服务器）：配置检查在浏览器内存内完成；推荐优先使用下方终端环境变量命令运行完整两轮缓存计数（<code>--verify-cache</code>）探测，避免在网页或 Shell 历史中暴露长效密钥。
+    </p>
+
+    <div class="card">
+      <h2>1. 终端免安装安全运行（推荐 · 密钥不进进程参数与历史）</h2>
+      <pre>npx llm-api-doctor
+LLM_API_KEY="$YOUR_GATEWAY_KEY" npx llm-api-doctor probe --base-url 'https://your-gateway.example' --verify-cache</pre>
+    </div>
+
+    <div class="card">
+      <h2>2. 生成安全探测命令 / 浏览器直连单次探测</h2>
+      <div class="grid">
+        <div>
+          <label for="baseUrl">目标 HTTPS Base URL（禁止包含账号密码或查询串）</label>
+          <input id="baseUrl" type="url" placeholder="https://api.openai.com/v1 或 https://api.anthropic.com" value="">
+        </div>
+        <div>
+          <label for="protocol">检测协议</label>
+          <select id="protocol">
+            <option value="responses">OpenAI Responses (/v1/responses · Codex CLI)</option>
+            <option value="anthropic">Anthropic Messages (/v1/messages · Thinking &amp; Cache Fields)</option>
+            <option value="openai">OpenAI Chat (/v1/chat/completions)</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid">
+        <div>
+          <label for="apiKey">可选：临时限额测试 Key（仅在点击“浏览器直连”时使用 redirect:error 直发目标 HTTPS 域）</label>
+          <input id="apiKey" type="password" placeholder="建议使用低额度临时测试 Key，或仅点击生成本地命令" autocomplete="off">
+        </div>
+        <div>
+          <label for="model">测试模型 ID</label>
+          <input id="model" type="text" value="gpt-5.4">
+        </div>
+      </div>
+      <button id="genCmdBtn" type="button">生成 POSIX 安全 npx 命令</button>
+      <button id="runProbeBtn" class="secondary" type="button">浏览器直连单次检查</button>
+      <pre id="probeOutput">等待输入…</pre>
+    </div>
+
+    <div class="card">
+      <h2>3. Claude Code / Codex 本地配置静态语法排雷</h2>
+      <label for="cfgInput">粘贴你的 <code>~/.codex/config.toml</code> 或 <code>~/.claude/settings.json</code>（请勿粘贴真实密钥）</label>
+      <textarea id="cfgInput" placeholder='model_provider = "gateway"
+[model_providers.gateway]
+base_url = "https://example.com/v1"
+env_key = "GATEWAY_API_KEY"
+wire_api = "responses"'></textarea>
+      <button id="checkCfgBtn" type="button">静态检查配置陷阱</button>
+      <pre id="cfgOutput">等待粘贴配置…</pre>
+    </div>
+
+    <p class="sub">
+      协议规范与排错参考：
+      <a href="https://developers.openai.com/api/reference/resources/responses/methods/create" target="_blank" rel="noopener">OpenAI Responses Spec</a> ·
+      <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching" target="_blank" rel="noopener">Anthropic Prompt Caching Spec</a> ·
+      <a href="https://ccssb.cc/docs/" target="_blank" rel="noopener">CLI 接入排错指南集（维护方参考文档）</a>
+    </p>
+  </div>
+
+  <script>
+    const protoEl = document.getElementById('protocol');
+    const modelEl = document.getElementById('model');
+    protoEl.addEventListener('change', () => {
+      if (protoEl.value === 'anthropic' && modelEl.value.startsWith('gpt')) {
+        modelEl.value = 'claude-sonnet-4-6';
+      } else if (protoEl.value !== 'anthropic' && modelEl.value.startsWith('claude')) {
+        modelEl.value = 'gpt-5.4';
+      }
+    });
+
+    function shellQuote(val) {
+      const clean = String(val || '').replace(/[\x00-\x1F\x7F-\x9F]/g, '');
+      return "'" + clean.replace(/'/g, "'\\''") + "'";
+    }
+
+    function scrubSecret(text, secret) {
+      let out = String(text || '');
+      if (secret && secret.length >= 4) {
+        out = out.split(secret).join('<redacted>');
+      }
+      return out.replace(/\b(sk-[A-Za-z0-9_-]{3})[A-Za-z0-9_-]{6,}\b/g, '$1***');
+    }
+
+    function normalizeUrls(raw) {
+      const u = new URL(raw.trim());
+      const bareHost = u.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+      const isLoopback = bareHost === '127.0.0.1' || bareHost === 'localhost' || bareHost === '::1';
+      if (u.username || u.password || u.search || u.hash) {
+        throw new Error('Base URL 不得包含账号密码、查询参数或 # 片段');
+      }
+      if (u.protocol !== 'https:' && !(u.protocol === 'http:' && isLoopback)) {
+        throw new Error('非本地回环地址必须使用 https://');
+      }
+      const cleanPath = u.pathname.replace(/\/+$/, '');
+      const endedV1 = /\/v1$/i.test(cleanPath);
+      const rootPath = endedV1 ? cleanPath.replace(/\/v1$/i, '') : cleanPath;
+      return {
+        displayOriginPath: `${u.origin}${cleanPath}`,
+        endedV1,
+        responses: `${u.origin}${rootPath}/v1/responses`,
+        openai: `${u.origin}${rootPath}/v1/chat/completions`,
+        anthropic: `${u.origin}${rootPath}/v1/messages`,
+      };
+    }
+
+    document.getElementById('genCmdBtn').addEventListener('click', () => {
+      const rawBase = document.getElementById('baseUrl').value.trim() || 'https://your-gateway.example';
+      const out = document.getElementById('probeOutput');
+      let safeBase = rawBase;
+      try {
+        safeBase = normalizeUrls(rawBase).displayOriginPath;
+      } catch (e) {
+        out.textContent = `[USAGE] ${e.message}`;
+        return;
+      }
+      const proto = protoEl.value;
+      const model = modelEl.value.trim() || 'gpt-5.4';
+      const cacheFlag = proto === 'anthropic' ? ' --verify-cache' : '';
+      out.textContent =
+        `LLM_API_KEY="$YOUR_API_KEY" npx llm-api-doctor probe --base-url ${shellQuote(safeBase)} --protocol ${shellQuote(proto)} --model ${shellQuote(model)}${cacheFlag}`;
+    });
+
+    document.getElementById('runProbeBtn').addEventListener('click', async () => {
+      const out = document.getElementById('probeOutput');
+      const base = document.getElementById('baseUrl').value.trim();
+      const key = document.getElementById('apiKey').value.trim();
+      const proto = protoEl.value;
+      const model = modelEl.value.trim();
+      if (!base || !key) {
+        out.textContent = '[WARN] 浏览器直连需填写 HTTPS Base URL 与临时测试 Key（或点击左侧按钮生成本地终端命令）。';
+        return;
+      }
+      let urls;
+      try {
+        urls = normalizeUrls(base);
+      } catch (e) {
+        out.textContent = `[USAGE] ${e.message}`;
+        return;
+      }
+
+      out.textContent = '正在执行浏览器直连单次检查（redirect: error，禁止跨源重定向携带凭证）…';
+      const t0 = performance.now();
+      try {
+        let targetUrl = urls.responses;
+        let headers = { 'content-type': 'application/json', 'authorization': `Bearer ${key}` };
+        let body = { model, input: 'Reply with the single word PONG.', max_output_tokens: 32 };
+        if (proto === 'openai') {
+          targetUrl = urls.openai;
+          body = { model, messages: [{ role: 'user', content: 'Reply with the single word PONG.' }], max_completion_tokens: 32 };
+        } else if (proto === 'anthropic') {
+          targetUrl = urls.anthropic;
+          headers = {
+            'content-type': 'application/json',
+            'anthropic-version': '2023-06-01',
+            'x-api-key': key,
+          };
+          body = {
+            model,
+            max_tokens: 1150,
+            thinking: { type: 'enabled', budget_tokens: 1024 },
+            messages: [{ role: 'user', content: 'Reply with the single word PONG.' }],
+          };
+        }
+
+        const res = await fetch(targetUrl, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(body),
+          redirect: 'error',
+        });
+        const ms = Math.round(performance.now() - t0);
+        const text = await res.text();
+        let data = null;
+        try { data = JSON.parse(text); } catch {}
+        if (!res.ok || !data) {
+          out.textContent = `[FAIL] HTTP ${res.status} (${ms}ms)\nURL: ${targetUrl}\n摘要: ${scrubSecret(text.slice(0, 240), key)}`;
+          return;
+        }
+        const lines = [`[PASS] HTTP ${res.status} (${ms}ms) · model=${scrubSecret(data.model || model, key)}`];
+        if (proto === 'responses') {
+          const okEnv = data.object === 'response' && Array.isArray(data.output) && data.status !== 'failed';
+          lines.push(`Responses envelope (object="response" + output[]): ${okEnv ? 'COMPATIBLE' : 'NON-STANDARD'}`);
+        } else if (proto === 'anthropic') {
+          const tb = (data.content || []).find((b) => b && b.type === 'thinking');
+          lines.push(`Thinking block + signature field: ${tb && tb.signature ? 'PRESENT' : 'ABSENT'}`);
+          const u = data.usage || {};
+          lines.push(`Prompt Cache usage fields present: ${('cache_read_input_tokens' in u || 'cache_creation_input_tokens' in u) ? 'PRESENT' : 'ABSENT'}`);
+          lines.push('提示：完整 >4k Token 两轮前缀缓存命中观测请在终端使用 --verify-cache。');
+          if (urls.endedV1) {
+            lines.push('[WARN] 输入的 Base URL 含 /v1；在 Claude Code 配置 ANTHROPIC_BASE_URL 时请去掉末尾 /v1 以免 404。');
+          }
+        }
+        out.textContent = lines.join('\n');
+      } catch (err) {
+        const msg = scrubSecret(err && err.message ? err.message : String(err), key);
+        out.textContent =
+          `[INFO] 浏览器 fetch 未完成（可能由于目标站点未开放浏览器 CORS、发生 HTTP 重定向被拦截或网络连接失败：${msg}）。\n` +
+          `建议改在本地终端运行：\n` +
+          `LLM_API_KEY="$YOUR_API_KEY" npx llm-api-doctor probe --base-url ${shellQuote(urls.displayOriginPath)} --protocol ${shellQuote(proto)} --model ${shellQuote(model)}${proto === 'anthropic' ? ' --verify-cache' : ''}`;
+      }
+    });
+
+    document.getElementById('checkCfgBtn').addEventListener('click', () => {
+      const raw = document.getElementById('cfgInput').value.trim();
+      const out = document.getElementById('cfgOutput');
+      if (!raw) {
+        out.textContent = '请先粘贴 config.toml 或 settings.json 内容。';
+        return;
+      }
+      const issues = [];
+      if (raw.startsWith('{')) {
+        try {
+          const j = JSON.parse(raw);
+          const u = j?.env?.ANTHROPIC_BASE_URL || '';
+          if (/\/v1\/?$/i.test(u.trim())) {
+            issues.push('[FAIL] env.ANTHROPIC_BASE_URL 末尾带有 /v1，会导致 Claude Code 请求 /v1/v1/messages 报 404！请去掉末尾 /v1。');
+          } else {
+            issues.push('[PASS] settings.json JSON 语法合法，且未发现双 /v1 拼接问题。');
+          }
+        } catch (e) {
+          issues.push(`[FAIL] settings.json 不是合法 JSON（检查末尾多余逗号）：${e.message}`);
+        }
+      } else {
+        if (/wire_api\s*=\s*["']chat["']/i.test(raw)) {
+          issues.push('[FAIL] 检测到 wire_api = "chat"，新版 Codex CLI 要求 wire_api = "responses"。');
+        }
+        if (/env_key\s*=\s*["']sk-/i.test(raw)) {
+          issues.push('[FAIL] env_key 填入了明文 sk- 密钥！env_key 应填环境变量名（如 "GATEWAY_API_KEY"）。');
+        }
+        if (!/model_provider\s*=/i.test(raw)) {
+          issues.push('[WARN] 顶层未设置 model_provider = "..."，若本地存在 auth.json OAuth 会话可能引发 401。');
+        }
+        if (issues.length === 0) {
+          issues.push('[PASS] config.toml 核心字段静态检查通过。');
+        }
+      }
+      out.textContent = issues.join('\n');
+    });
+  </script>
+</body>
+</html>
