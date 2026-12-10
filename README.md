@@ -13,29 +13,33 @@
 
 ---
 
-## Quick Start / 快速上手
+## Quick Start / 快速上手（零 `npm install`，克隆即跑）
 
-### 1. Offline Local Environment Doctor（纯本地离线排雷）
-
-Inspects `ANTHROPIC_BASE_URL`, `OPENAI_BASE_URL`, `~/.claude/settings.json`, `$CODEX_HOME/config.toml` (`~/.codex/config.toml`), local loopback proxy port reachability (`127.0.0.1` / `localhost` / `[::1]`), and Windows PowerShell `ExecutionPolicy`:
+Because `llm-api-doctor` uses **zero external dependencies**, you do not even need `npm install` (immune to `node_modules` supply-chain risk):
 
 ```bash
-npx llm-api-doctor
+git clone --depth 1 https://github.com/ZYD3342348/llm-api-doctor.git
+cd llm-api-doctor
+
+# 1. Offline Local Environment Doctor（纯本地离线排雷）
+node bin/cli.js
 ```
+
+Or open the zero-backend browser config & command inspector: **https://zyd3342348.github.io/llm-api-doctor/**
 
 ### 2. Live Endpoint Protocol & Prompt Cache Probe（端点协议与缓存字段探测）
 
 Pass credentials via `LLM_API_KEY` or `--api-key-env` so secrets never enter shell argv / `ps` output:
 
 ```bash
-# Auto-probe OpenAI /v1/responses and Anthropic /v1/messages
-LLM_API_KEY="$YOUR_GATEWAY_KEY" npx llm-api-doctor probe \
+# Auto-probe OpenAI /v1/responses
+LLM_API_KEY="$YOUR_GATEWAY_KEY" node bin/cli.js probe \
   --base-url https://api.openai.com/v1 \
   --protocol responses \
   --model gpt-5.4
 
 # Two-turn deterministic >4k-token prefix probe to observe Turn-2 cache_read_input_tokens
- npx llm-api-doctor probe \
+node bin/cli.js probe \
   --base-url https://api.anthropic.com \
   --api-key-env ANTHROPIC_API_KEY \
   --protocol anthropic \
@@ -78,8 +82,8 @@ LLM_API_KEY="$YOUR_GATEWAY_KEY" npx llm-api-doctor probe \
 - `2`: Invalid CLI flag, missing `--base-url`, cleartext HTTP rejected, or missing credential variable
 
 ```bash
-npx llm-api-doctor doctor --json
-npx llm-api-doctor probe --base-url https://ccssb.cc --api-key-env CCSSB_API_KEY --json
+node bin/cli.js doctor --json
+node bin/cli.js probe --base-url https://ccssb.cc --api-key-env CCSSB_API_KEY --json
 ```
 
 ---

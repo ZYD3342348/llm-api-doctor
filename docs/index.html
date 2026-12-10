@@ -100,9 +100,10 @@
     </p>
 
     <div class="card">
-      <h2>1. 终端免安装安全运行（推荐 · 密钥不进进程参数与历史）</h2>
-      <pre>npx llm-api-doctor
-LLM_API_KEY="$YOUR_GATEWAY_KEY" npx llm-api-doctor probe --base-url 'https://your-gateway.example' --verify-cache</pre>
+      <h2>1. 终端零依赖安全运行（连 <code>npm install</code> 都不用跑 · 零供应链风险）</h2>
+      <pre>git clone --depth 1 https://github.com/ZYD3342348/llm-api-doctor.git &amp;&amp; cd llm-api-doctor
+node bin/cli.js
+LLM_API_KEY="$YOUR_GATEWAY_KEY" node bin/cli.js probe --base-url 'https://your-gateway.example' --verify-cache</pre>
     </div>
 
     <div class="card">
@@ -216,7 +217,7 @@ wire_api = "responses"'></textarea>
       const model = modelEl.value.trim() || 'gpt-5.4';
       const cacheFlag = proto === 'anthropic' ? ' --verify-cache' : '';
       out.textContent =
-        `LLM_API_KEY="$YOUR_API_KEY" npx llm-api-doctor probe --base-url ${shellQuote(safeBase)} --protocol ${shellQuote(proto)} --model ${shellQuote(model)}${cacheFlag}`;
+        `LLM_API_KEY="$YOUR_API_KEY" node bin/cli.js probe --base-url ${shellQuote(safeBase)} --protocol ${shellQuote(proto)} --model ${shellQuote(model)}${cacheFlag}`;
     });
 
     document.getElementById('runProbeBtn').addEventListener('click', async () => {
@@ -295,7 +296,7 @@ wire_api = "responses"'></textarea>
         out.textContent =
           `[INFO] 浏览器 fetch 未完成（可能由于目标站点未开放浏览器 CORS、发生 HTTP 重定向被拦截或网络连接失败：${msg}）。\n` +
           `建议改在本地终端运行：\n` +
-          `LLM_API_KEY="$YOUR_API_KEY" npx llm-api-doctor probe --base-url ${shellQuote(urls.displayOriginPath)} --protocol ${shellQuote(proto)} --model ${shellQuote(model)}${proto === 'anthropic' ? ' --verify-cache' : ''}`;
+          `LLM_API_KEY="$YOUR_API_KEY" node bin/cli.js probe --base-url ${shellQuote(urls.displayOriginPath)} --protocol ${shellQuote(proto)} --model ${shellQuote(model)}${proto === 'anthropic' ? ' --verify-cache' : ''}`;
       }
     });
 
